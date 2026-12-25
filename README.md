@@ -4,8 +4,8 @@
 
 | 文件 | 来源 | 说明 |
 |---|---|---|
-| `Armbian_26.11.0_rockchip_wxy-oect_resolute_6.1.174_server_2026.11.03_secupd.img.gz` | ophub/amlogic-s9xxx-armbian 官方 releases（2026-11-03 批次）+ 本包离线处理 | **当前推荐刷写镜像**：Ubuntu 26.04 (resolute) 用户态 + Armbian 工具链，内置 6.1.174 内核；**已离线烘焙中文化+首启固化层+全量安全补丁升级（2026-11-06，基于 2026.11.03 上游基线重制）**，rootfs 分区扩容至 3.75GiB（明细见第六节） |
-| `ophub-kernel-6.12.117.tar.gz` | ophub/kernel 官方 releases (kernel_stable) | 内核升级包：6.12.117 主线内核，含 `rk3566-wxy-oec-turbo-4g.dtb` |
+| `Armbian_27.02.0_rockchip_wxy-oect_resolute_6.1.174_server_2026.12.16_secupd.img.gz` | ophub/amlogic-s9xxx-armbian 官方 releases（2026-12-16 批次）+ 本包离线处理 | **当前推荐刷写镜像**：Ubuntu 26.04 (resolute) 用户态 + Armbian 工具链，内置 6.1.174 内核；**已离线烘焙中文化+首启固化层+全量安全补丁升级（2026-12-25，基于 2026.12.16 上游基线重制）**，rootfs 分区扩容至 3.75GiB；rootfs 内 Ubuntu/Armbian apt 源已切至清华镜像（明细见第六节） |
+| `ophub-kernel-6.12.81-rk35xx.tar.gz` | ophub/kernel 官方 releases (kernel_rk35xx) | 内核升级包：6.12.81 vendor BSP（rk35xx 线）内核，含 `rk3566-wxy-oec-turbo-4g.dtb` 与 MPP 全栈（RKVDEC/RKVENC/VDPU/VEPU/RGA） |
 | `wxy-oect-MiniLoaderAll.bin` | ophub/u-boot 官方仓库 (rockchip/wxy-oect) | 线刷时 RkDevTool 使用的 Loader |
 | `SHA256SUMS.txt` | 本包自算 | 文件完整性校验值 |
 
@@ -33,7 +33,7 @@
 1. 插网线（DHCP）、通电，等待 1-2 分钟。
 2. 路由器后台找到设备 IP，SSH 登录：`ssh root@<IP>`，默认密码 `1234`。**英文首登向导已禁用**（出厂中文化的一部分），登录即直接进入中文欢迎屏；请第一时间执行 `passwd` 修改 root 密码。
 3. 串口调试（可选）：调试 UART 波特率 `1500000`，8N1（ttyS2）。
-4. 时区/语言/欢迎屏均为中文预置（3.2 节），无需手动设置；换国内软件源可选。
+4. 时区/语言/欢迎屏均为中文预置（3.2 节），无需手动设置；镜像内 Ubuntu/Armbian apt 源已预置为清华镜像（mirrors.tuna.tsinghua.edu.cn），无需手动换国内源。
 5. （可选）恢复 Armbian 原版英文首登向导：`touch /root/.not_logged_in_yet` 后重新登录。
 
 ### 3.1 浏览器远程桌面（本机无视频输出接口，推荐）
@@ -198,21 +198,21 @@ eMMC 8GB 刷机后的空间账本（debugfs 实测）：
 - **搬去 SSD**（按体积排序）：业务数据/缓存目录（最大头，业务激活后按实际路径挂载）、浏览器配置与下载目录（~300-400MiB 且持续增长）、/var/lib/apt/lists（可选）。
 - 操作：SSD 格 ext4 → `blkid` 取 UUID 写入 fstab（**必须带 `nofail`**，防 SSD 掉线卡死开机）→ `mount --bind` 或软链迁移对应目录 → 重启验证；SSD 掉线时系统仍可无 SSD 启动。
 
-## 四、升级到最新主线内核 6.12.117（官方更新链路）
+## 四、内核升级包与升级链路（vendor BSP 6.12.81-rk35xx）
 
 > **内核方向定稿：默认 vendor 内核（rk35xx BSP 线）就是最优解，无需切换。**
-> - 默认 `6.1.174-rk35xx` 即 ophub 当前最新 vendor BSP 内核（官方镜像 2026-11-03 构建），Rockchip MPP 全栈内置：硬解 RKVDEC、硬编 RKVENC、JPEG/AV1、RGA 2D、IEP、RKNPU 开箱可用；
-> - 后续新 BSP 内核发布后，走第五节官方更新链路即可持续升级（保持 MPP 支持）；
-> - 6.12 主线仅作实验选项：切换后 MPP（硬编/硬解/NPU）全部不可用，且主线无 RKVENC 驱动、无可移植路径——**需要硬件加速的请勿切换主线**。
+> - 默认 `6.1.174-rk35xx` 即 ophub 当前 vendor BSP 内核（2026-12-16 官方镜像构建），Rockchip MPP 全栈内置：硬解 RKVDEC、硬编 RKVENC、JPEG/AV1、RGA 2D、IEP、RKNPU 开箱可用；
+> - 本包随附内核升级包为 **rk35xx vendor BSP 线最新 6.12.81**（与上版 6.12.117 主线包不同：此包是 vendor BSP 线，MPP 全栈同样内置，dtb 含 `rk3566-wxy-oec-turbo-4g.dtb`）；默认镜像仍保持 6.1.174-rk35xx，想尝鲜更高代内核时可升级；
+> - 注：kernel_stable 的 6.1.196 主线包**不含** `rk3566-wxy-oec-turbo-4g.dtb`，不能用于本板，已排除。
 
-系统自带 ophub 官方内核更新工具 `armbian-update`，联网后执行（包内已附 6.12.117 离线包 `ophub-kernel-6.12.117.tar.gz`，也可直接用它升级）：
+系统自带 ophub 官方内核更新工具 `armbian-update`，联网后执行（包内已附 6.12.81 离线包 `ophub-kernel-6.12.81-rk35xx.tar.gz`，也可直接用它升级）：
 
 ```bash
-armbian-update -k 6.12.117 -u stable -d tar -b yes
+armbian-update -k 6.12.81 -f rk35xx -d tar -b yes
 ```
 
-- `-k 6.12.117`：目标内核版本
-- `-u stable`：从 ophub/kernel 的 stable 发布批次下载
+- `-k 6.12.81`：目标内核版本
+- `-f rk35xx`：使用 ophub/kernel 的 rk35xx vendor BSP 发布批次（带 MPP 全栈）
 - `-d tar`：使用 tar 格式内核包
 - `-b yes`：自动备份当前内核（默认开启）
 
@@ -230,9 +230,11 @@ armbian-update -k 6.12.117 -u stable -d tar -b yes
 
 ## 六、本包已验证事项
 
+- [x] **基于 2026.12.16 上游基线重制（2026-12-25）**：上游 ophub/amlogic-s9xxx-armbian 2026-12-16 批次（`Armbian_27.02.0_rockchip_wxy-oect_resolute_6.1.174_server_2026.12.16.img.gz`，u-boot/loader 无变更沿用，v2026.10.24 同路径文件哈希与已发布 loader 完全一致）；proot+qemu-aarch64 沙箱内经清华镜像（mirrors.tuna.tsinghua.edu.cn/ubuntu-ports + /armbian）apt 安全升级 33 包：`dpkg → 1.23.7ubuntu1.1`、`libc6/libc-bin/libc6-dev → 2.43-2ubuntu2.9`、`perl/perl-base/libperl5.40/perl-modules-5.40 → 5.40.1-7ubuntu0.7`、`krb5（libkrb5-3 等 4 包）→ 1.22.1-2ubuntu4.4`、`curl/libcurl4t64/libcurl3t64-gnutls → 8.18.0-1ubuntu2.9`、`wget → 1.25.0-2ubuntu4.5`、`passwd/login.defs → 1:4.17.4-2ubuntu3.2`、`libexpat1 → 2.7.4-1ubuntu0.6`、`patch → 2.8-2ubuntu0.26.04.2`、`libgstreamer1.0-0 → 1.28.2-1ubuntu0.2`、`python3-pkg-resources/python3-setuptools → 78.1.1-0.1ubuntu0.26.04.1`、`linux-libc-dev → 7.0.0-56.56`、`armbian-config → 26.8.0-trunk.426.1224.221044`、`armbian-firstrun-gui → 0.1.38+armbian1.4~resolute` 等；中文化/首启固化/tune 全家桶按既有流程重新注入（新增的英文 motd 脚本 96-armbian-kernel-switch / 97-armbian-luks-rekey 一并归档移除，setup-cn-shell.sh 同步扩充清单）；补写旧版丢失的首启服务单元 `/etc/systemd/system/oect-firstboot.service` 并预启用；恢复 rdump 丢失的 setuid/setgid 位 198 项 + 注入 `/usr/bin/fping` 能力位（cap_net_raw）；mke2fs 重建 rootfs（UUID/卷标/特性集与原版一致）+ GPT 扩容 3.75GiB；apt 缓存/列表已清理，rootfs 内 DNS 预置 223.5.5.5/119.29.29.29；上游 2026.11.03 版成品及其内核包 6.12.117 已移入 archive/
 - [x] **基于 2026.11.03 上游基线重制（2026-11-06）**：上游 ophub/amlogic-s9xxx-armbian 2026-11-03 批次（`Armbian_26.11.0_..._6.1.174_server_2026.11.03.img.gz`，u-boot/loader 无变更沿用）；proot+qemu-aarch64 沙箱内 apt 安全升级：`apt / apt-utils / libapt-pkg7.0 → 3.2.1ubuntu0.1`、`libpcre2-8-0 → 10.46-1ubuntu0.1`、`ca-certificates → 20260816ubuntu0.26.04.2`（120 张 CA 证书重生成+TLS 实测通过）、`armbian-config → 26.8.0-trunk.426.1106.075418`、`linux-libc-dev → 7.0.0-43.43`；中文化/首启固化/tune 全家桶按既有流程重新注入（新增 00-clear/99-blank 官方 motd 辅助脚本保留不动）；mke2fs 重建 rootfs（UUID/卷标/特性集与原版一致）+ GPT 扩容 3.75GiB + 主备 GPT 校验 PASS + boot/rootfs 分区逐字节 cmp 一致 + gzip -t/解压流哈希一致；上游 2026.10.22 版成品及其内核包 6.12.112 已移入 archive/
 - [x] **内核升级包同步至 6.12.117（2026-11-14）**：ophub/kernel kernel_stable 最新版，官方 releases 下载，包内六件套结构一致，`dtb-rockchip` 内含 `rk3566-wxy-oec-turbo-4g.dtb`；上游 Armbian 仍为 2026.11 批次（基线无更新，无需重烘焙），u-boot/loader 无变更沿用；6.12.115 历史包移入 archive/
 - [x] rootfs 来源 Ubuntu 官方 cdimage，SHA256 与官方 SUMS 一致
+- [x] 内核包 6.12.81-rk35xx（kernel_rk35xx，2026-12-17 更新）六件套内层 sha256 全部通过（官方随包 sha256sums 全 OK），`dtb-rockchip` 内含 `rk3566-wxy-oec-turbo-4g.dtb`，`config` 确认 MPP 全栈内置（`CONFIG_ROCKCHIP_MPP_SERVICE/RKVDEC/RKVDEC2/RKVENC/RKVENC2/VDPU1/VEPU1` + `ROCKCHIP_MULTI_RGA`）；同轮复核 kernel_stable 6.1.196 不含 OECT dtb（已排除）、6.12.123 含 dtb 但无 MPP（未采用）
 - [x] 内核包 6.12.117 六件套内层 sha256 全部通过（官方随包 sha256sums 全 OK），`dtb-rockchip` 内确认含 `rk3566-wxy-oec-turbo-4g.dtb`；6.12.112 历史包同项验证于 2026-10-22 完成（已归档）
 - [x] DTB `rk3566-wxy-oec-turbo-4g.dtb` 与 ophub 官方镜像 extlinux.conf 的 FDT 指向一致（升级内核后无需改引导配置）
 - [x] 分区布局 / 引导参数已从官方镜像实测读取（boot 511MiB + rootfs 3000MiB，GPT）
@@ -277,7 +279,7 @@ git clone https://github.com/airockchip/rknn-toolkit2.git
 
 - ophub 发布未附官方 SHA256，本包哈希为自算记录，请下载后自行核对。
 - 第三方固件刷机存在风险（变砖可用 MASKROM 重刷挽救），数据请提前备份。
-- 驱动说明：默认 6.1.174 vendor 内核已内置 Rockchip MPP 全栈（硬解 RKVDEC、硬编 RKVENC、JPEG/AV1、RGA 2D、IEP、RKNPU）及 eMMC / 千兆网卡 / USB3 / 温控驱动，**内核侧无需编译任何驱动**；6.12.117 主线包不含 MPP 栈（见第四节对比表）。
+- 驱动说明：默认 6.1.174 vendor 内核已内置 Rockchip MPP 全栈（硬解 RKVDEC、硬编 RKVENC、JPEG/AV1、RGA 2D、IEP、RKNPU）及 eMMC / 千兆网卡 / USB3 / 温控驱动，**内核侧无需编译任何驱动**；本版随附的 6.12.81-rk35xx 为 vendor BSP 线（MPP 全栈同样内置）；上版 6.12.117 主线包不含 MPP 栈（已归档）。
 - 硬件加速用户态：内核驱动就绪后，还需用户态 MPP 库（librockchip-mpp、gstreamer rockchip 插件，或带 rkmpp 补丁的 ffmpeg）才能真正调用硬解/硬编；NPU 需要 rknpu2 runtime（librknnrt）。安装方法与预编译包将在验证后补充。
 
 ## 九、网络协同审查记录（EigenFlux）
